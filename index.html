@@ -277,18 +277,17 @@ try {
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.NoToneMapping;
 
 const scene = new THREE.Scene();
 const SKY = new THREE.Color('#f4e6d2');
 scene.background = SKY;
-scene.fog = new THREE.Fog(SKY, 45, 120);
+scene.fog = new THREE.Fog(SKY, 70, 160);
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 400);
 
-scene.add(new THREE.HemisphereLight(0xfff3e2, 0x6d8f6f, 1.0));
-const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+scene.add(new THREE.HemisphereLight(0xfff3e2, 0x6d8f6f, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
 sun.position.set(18, 32, 14);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -316,7 +315,9 @@ function add(parent, geo, material, x = 0, y = 0, z = 0) {
   parent.add(m);
   return m;
 }
+const TEXT_SCALE = 3;
 function textTexture(text, { size = 64, weight = 800, color = '#1f2430', bg = 'rgba(255,250,243,0.95)', pad = 26 } = {}) {
+  size *= TEXT_SCALE; pad *= TEXT_SCALE;
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d');
   const font = `${weight} ${size}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`;
@@ -337,12 +338,14 @@ function textTexture(text, { size = 64, weight = 800, color = '#1f2430', bg = 'r
   ctx.fillText(text, pad, h / 2 + size * 0.04);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
   return { tex, aspect: w / h };
 }
 function label(text, height = 0.9, opts) {
   const { tex, aspect } = textTexture(text, opts);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
   s.scale.set(height * aspect, height, 1);
   return s;
 }
@@ -460,11 +463,11 @@ const builders = {
     add(g, new THREE.BoxGeometry(0.25, 3.2, 0.25), wood, 2.0, 1.6, 0);
     add(g, new THREE.BoxGeometry(4.6, 1.9, 0.22), mat('#fff6e8'), 0, 2.35, 0);
     const t = textTexture('LONG CAO', { size: 120, bg: null, color: '#1f2430' });
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(3.9, 3.9 / t.aspect), new THREE.MeshBasicMaterial({ map: t.tex, transparent: true }));
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(3.9, 3.9 / t.aspect), new THREE.MeshBasicMaterial({ map: t.tex, transparent: true, toneMapped: false }));
     board.position.set(0, 2.65, 0.12);
     g.add(board);
-    const t2 = textTexture('wearable sensing · embedded · cloud', { size: 60, weight: 600, bg: null, color: '#ff7a45' });
-    const sub = new THREE.Mesh(new THREE.PlaneGeometry(3.9, 3.9 / t2.aspect), new THREE.MeshBasicMaterial({ map: t2.tex, transparent: true }));
+    const t2 = textTexture('wearable sensing · embedded · cloud', { size: 64, weight: 800, bg: null, color: '#d9541e' });
+    const sub = new THREE.Mesh(new THREE.PlaneGeometry(3.9, 3.9 / t2.aspect), new THREE.MeshBasicMaterial({ map: t2.tex, transparent: true, toneMapped: false }));
     sub.position.set(0, 1.85, 0.12);
     g.add(sub);
     const halo = add(g, new THREE.TorusGeometry(1.0, 0.07, 8, 40), glow('#ff7a45', 1.4), 0, 4.6, 0);
@@ -496,7 +499,7 @@ const builders = {
     add(book, new THREE.BoxGeometry(1.5, 2.0, 0.35), mat('#1f9e94'), 0, 0, 0);
     add(book, new THREE.BoxGeometry(1.35, 1.9, 0.3), mat('#fffaf0'), 0.1, 0, 0);
     const t = textTexture('IMWUT 2026', { size: 64, bg: null, color: '#ffffff' });
-    const title = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2 / t.aspect), new THREE.MeshBasicMaterial({ map: t.tex, transparent: true }));
+    const title = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2 / t.aspect), new THREE.MeshBasicMaterial({ map: t.tex, transparent: true, toneMapped: false }));
     title.position.set(0, 0.45, 0.181); book.add(title);
     add(book, new THREE.BoxGeometry(0.9, 0.05, 0.02), mat('#ffffff'), 0, 0.0, 0.18);
     add(book, new THREE.BoxGeometry(0.9, 0.05, 0.02), mat('#ffffff'), 0, -0.2, 0.18);
@@ -625,7 +628,7 @@ const builders = {
     add(g, new THREE.BoxGeometry(0.15, 1.1, 0.15), mat('#8a5a3b'), -1.4, 0.5, 0);
     add(g, new THREE.BoxGeometry(0.15, 1.1, 0.15), mat('#8a5a3b'), 1.4, 0.5, 0);
     const t1 = textTexture('code · build · present', { size: 64, weight: 600, bg: null, color: '#ffffff' });
-    const txt = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6 / t1.aspect), new THREE.MeshBasicMaterial({ map: t1.tex, transparent: true }));
+    const txt = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6 / t1.aspect), new THREE.MeshBasicMaterial({ map: t1.tex, transparent: true, toneMapped: false }));
     txt.position.set(0, 2.45, 0.12); g.add(txt);
     const strokes = [];
     for (let i = 0; i < 4; i++) { const s = add(g, new THREE.BoxGeometry(1, 0.05, 0.02), mat('#ffffff'), -1.2, 2.0 - i * 0.25, 0.12); s.castShadow = false; s.userData.w = 0.8 + (i % 3) * 0.4; strokes.push(s); }
