@@ -41,12 +41,14 @@
   .map .sw { width: 10px; height: 10px; border-radius: 50%; flex: none; }
   .map .seen { margin-left: auto; color: var(--teal); font-size: 12px; font-weight: 700; }
   .hint { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); background: rgba(31,36,48,.82); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; white-space: nowrap; transition: opacity .6s; }
+  :root { --pw: min(max(min(600px, 44vw), 440px), calc(100vw - 32px)); }
+  body.panel-open .hint { left: calc((100vw - var(--pw) - 32px) / 2); }
   .hint kbd { background: rgba(255,255,255,.18); border-radius: 6px; padding: 1px 6px; font-family: inherit; font-size: 12px; }
   .toast { position: absolute; left: 50%; top: 18px; transform: translate(-50%, -20px); background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
   /* Info panel */
-  .panel { position: fixed; z-index: 6; top: 84px; right: 16px; bottom: 16px; width: min(440px, calc(100vw - 32px)); background: var(--card); border-radius: 22px; box-shadow: 0 20px 60px rgba(60,40,20,.25); display: flex; flex-direction: column; transform: translateX(calc(100% + 40px)); transition: transform .45s cubic-bezier(.2,.9,.25,1.05); }
+  .panel { position: fixed; z-index: 6; top: 84px; right: 16px; bottom: 16px; width: var(--pw); background: var(--card); border-radius: 22px; box-shadow: 0 20px 60px rgba(60,40,20,.25); display: flex; flex-direction: column; transform: translateX(calc(100% + 40px)); transition: transform .45s cubic-bezier(.2,.9,.25,1.05); }
   .panel.open { transform: none; }
   .panel header { padding: 20px 22px 12px; display: flex; gap: 12px; align-items: flex-start; }
   .panel .kicker { font-size: 13px; font-weight: 700; margin: 0 0 4px; }
@@ -94,6 +96,7 @@
     .pill .wide { display: none; }
     .map { top: 56px; right: 10px; }
     .hint { bottom: 14px; font-size: 13px; }
+    body.panel-open .hint { left: 50%; }
     .dots i { width: 6px; height: 6px; }
     .dots { gap: 3px; }
   }
@@ -767,7 +770,7 @@ const wheels = [-1, 1].map(side => {
 const shadowBlob = new THREE.Mesh(new THREE.CircleGeometry(0.9, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.12, depthWrite: false }));
 shadowBlob.rotation.x = -Math.PI / 2; shadowBlob.position.y = 0.1;
 robot.add(shadowBlob);
-robot.position.set(0, 0, 5);
+robot.position.set(0, 0, 2.5);
 robot.rotation.y = 0;
 
 /* dust + confetti */
@@ -815,14 +818,14 @@ function openPanel(s) {
   $('pKicker').textContent = s.kicker; $('pKicker').style.color = s.color;
   $('pTitle').textContent = s.name;
   $('pBody').innerHTML = s.html; $('pBody').scrollTop = 0;
-  panel.classList.add('open');
+  panel.classList.add('open'); document.body.classList.add('panel-open');
   if (!visited.has(s.id)) {
     visited.add(s.id); updateProgress();
     if (visited.size === STATIONS.length) { showToast('You explored everything — thanks for visiting!'); burst(robot.position.x, robot.position.z); }
     else if (visited.size > 1) showToast(`Discovered: ${s.name}  (${visited.size}/${STATIONS.length})`);
   }
 }
-function closePanel() { panel.classList.remove('open'); openId = null; }
+function closePanel() { panel.classList.remove('open'); document.body.classList.remove('panel-open'); openId = null; }
 $('pClose').onclick = () => { dismissedId = openId; closePanel(); canvas.focus(); };
 mapBtn.onclick = (e) => { e.stopPropagation(); const o = mapEl.classList.toggle('open'); mapBtn.setAttribute('aria-expanded', o); };
 mapEl.onclick = (e) => {
@@ -901,7 +904,7 @@ const MAX_SPEED = 7.5;
 
 if (params.has('go')) {
   const s = STATIONS.find(x => x.id === params.get('go'));
-  if (s) robot.position.set(s.center ? 0 : s.x * (1 - (s.col + 1.8) / 17), 0, s.center ? 3.5 : s.z * (1 - (s.col + 1.8) / 17));
+  if (s) robot.position.set(s.center ? 0 : s.x * (1 - (s.col + 1.8) / 17), 0, s.center ? 2.5 : s.z * (1 - (s.col + 1.8) / 17));
   start();
 }
 {
